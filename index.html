@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Sipa - Interactive with Music</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: black;
+            font-family: 'Arial Black', Gadget, sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        #overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            text-align: center;
+            width: 100%;
+        }
+
+        #countdown {
+            font-size: 150px;
+            color: #ff69b4;
+            font-weight: bold;
+            text-shadow: 0 0 20px #ff69b4;
+        }
+
+        /* Teks 3D Bergerak */
+        .line { display: flex; justify-content: center; }
+        .char {
+            display: inline-block;
+            font-size: 70px;
+            color: #ffffff;
+            font-weight: 900;
+            text-shadow: 0 1px 0 #ff69b4, 0 2px 0 #ff1493, 0 3px 0 #d90d7c, 0 4px 0 #b30a66, 0 5px 0 #8d0851, 0 10px 20px rgba(255,14,147,0.6);
+            animation: wave3D 2.5s infinite ease-in-out;
+        }
+
+        @keyframes wave3D {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* Tombol Selanjutnya */
+        #btn-next {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 22px;
+            background: linear-gradient(45deg, #ff69b4, #ff1493);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 105, 180, 0.7);
+            transition: 0.3s;
+            display: none;
+            z-index: 20;
+        }
+
+        #btn-next:hover { transform: scale(1.1); box-shadow: 0 0 30px #ff1493; }
+
+        /* Roll Film */
+        .film-roll {
+            position: absolute;
+            top: 0;
+            width: 130px;
+            height: 100%;
+            background: #111;
+            border-left: 6px dashed #333;
+            border-right: 6px dashed #333;
+            z-index: 5;
+            overflow: hidden;
+            display: none;
+        }
+
+        .film-roll.left { left: 15px; }
+        .film-roll.right { right: 15px; }
+
+        .film-strip {
+            display: flex;
+            flex-direction: column;
+            animation: rollDown 12s linear infinite;
+        }
+
+        .film-strip img {
+            width: 110px;
+            height: 110px;
+            margin: 12px auto;
+            object-fit: cover;
+            border: 3px solid #fff;
+            box-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        @keyframes rollDown {
+            from { transform: translateY(0); }
+            to { transform: translateY(-50%); }
+        }
+
+        #fireworks-canvas { z-index: 15; pointer-events: none; position: absolute; top: 0; left: 0; }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix"></canvas>
+    <canvas id="fireworks-canvas"></canvas>
+
+    <!-- Elemen Audio -->
+    <audio id="hbd-music" src="hbd.mp3" preload="auto"></audio>
+
+    <div class="film-roll left" id="roll-left">
+        <div class="film-strip" id="strip-left"></div>
+    </div>
+
+    <div class="film-roll right" id="roll-right">
+        <div class="film-strip" id="strip-right"></div>
+    </div>
+
+    <div id="overlay">
+        <div id="countdown">3</div>
+        <div id="main-content" style="display:none;">
+            <h1 id="hbd-text">
+                <div class="line" id="l1">HAPPY</div>
+                <div class="line" id="l2">BIRTHDAY</div>
+                <div class="line" id="l3">SIPA</div>
+            </h1>
+            <button id="btn-next" onclick="startSurprise()">Klik untuk Kejutan! ✨</button>
+        </div>
+    </div>
+
+    <script>
+        // --- Matrix Setup ---
+        const mCanvas = document.getElementById('matrix');
+        const mCtx = mCanvas.getContext('2d');
+        mCanvas.width = window.innerWidth; mCanvas.height = window.innerHeight;
+        const letters = "SIPA💖HBD✨";
+        const fontSize = 18;
+        const drops = Array(Math.floor(mCanvas.width / fontSize)).fill(1);
+
+        function drawMatrix() {
+            mCtx.fillStyle = "rgba(0, 0, 0, 0.1)"; mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+            mCtx.fillStyle = "#ff69b4"; mCtx.font = fontSize + "px monospace";
+            drops.forEach((y, i) => {
+                const text = letters[Math.floor(Math.random() * letters.length)];
+                mCtx.fillText(text, i * fontSize, y * fontSize);
+                if (y * fontSize > mCanvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        setInterval(drawMatrix, 40);
+
+        // --- Countdown Logic ---
+        let count = 3;
+        const timer = setInterval(() => {
+            count--;
+            if (count > 0) document.getElementById('countdown').innerText = count;
+            else {
+                clearInterval(timer);
+                document.getElementById('countdown').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                document.getElementById('btn-next').style.display = 'inline-block';
+                animateChars();
+            }
+        }, 1000);
+
+        function animateChars() {
+            ['l1', 'l2', 'l3'].forEach(id => {
+                const el = document.getElementById(id);
+                const txt = el.innerText; el.innerHTML = '';
+                [...txt].forEach((c, i) => {
+                    const s = document.createElement('span'); s.innerText = c;
+                    s.classList.add('char'); s.style.animationDelay = `${i * 0.1}s`;
+                    el.appendChild(s);
+                });
+            });
+        }
+
+        // --- Surprise, Music & Fireworks ---
+        function startSurprise() {
+            // 1. Putar Musik
+            const music = document.getElementById('hbd-music');
+            music.play().catch(e => console.log("Autoplay dicegah browser, perlu interaksi pengguna."));
+
+            // 2. Sembunyikan Tombol
+            document.getElementById('btn-next').style.display = 'none';
+
+            // 3. Tampilkan Roll Film
+            document.getElementById('roll-left').style.display = 'block';
+            document.getElementById('roll-right').style.display = 'block';
+            
+            const imgPath = "WhatsApp Image 2026-04-24 at 13.46.56_2.jpeg";
+            const strips = [document.getElementById('strip-left'), document.getElementById('strip-right')];
+            strips.forEach(s => {
+                for(let i=0; i<30; i++) {
+                    const img = document.createElement('img'); img.src = imgPath;
+                    s.appendChild(img);
+                }
+            });
+
+            // 4. Mulai Petasan
+            startFireworks();
+        }
+
+        // --- Fireworks Animation ---
+        const fCanvas = document.getElementById('fireworks-canvas');
+        const fCtx = fCanvas.getContext('2d');
+        fCanvas.width = window.innerWidth; fCanvas.height = window.innerHeight;
+        let particles = [];
+
+        function startFireworks() {
+            function createFirework() {
+                const x = Math.random() * fCanvas.width;
+                const y = Math.random() * fCanvas.height / 2;
+                const color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+                for (let i = 0; i < 40; i++) {
+                    particles.push({
+                        x, y, 
+                        vx: (Math.random() - 0.5) * 12,
+                        vy: (Math.random() - 0.5) * 12,
+                        alpha: 1, color
+                    });
+                }
+            }
+            setInterval(createFirework, 450);
+            function update() {
+                fCtx.clearRect(0,0,fCanvas.width, fCanvas.height);
+                particles.forEach((p, i) => {
+                    p.x += p.vx; p.y += p.vy; p.alpha -= 0.008;
+                    fCtx.globalAlpha = p.alpha; fCtx.fillStyle = p.color;
+                    fCtx.beginPath(); fCtx.arc(p.x, p.y, 3, 0, Math.PI*2); fCtx.fill();
+                    if(p.alpha <= 0) particles.splice(i, 1);
+                });
+                requestAnimationFrame(update);
+            }
+            update();
+        }
+
+        window.addEventListener('resize', () => {
+            mCanvas.width = window.innerWidth; mCanvas.height = window.innerHeight;
+            fCanvas.width = window.innerWidth; fCanvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
